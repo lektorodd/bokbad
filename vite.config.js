@@ -67,7 +67,9 @@ export default defineConfig({
     },
     plugins: [swCacheVersionPlugin()],
     test: {
-        environment: 'jsdom'
+        environment: 'jsdom',
+        // The iPhone app in mobile/ has its own tests
+        exclude: ['**/node_modules/**', '**/dist/**', 'mobile/**']
     }
 })
 
