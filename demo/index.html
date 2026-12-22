@@ -20,10 +20,10 @@
 
         /* ── Custom Properties ── */
         :root {
-            --primary: #6366f1;
-            --primary-light: #818cf8;
-            --primary-dark: #4f46e5;
-            --primary-glow: rgba(99, 102, 241, 0.15);
+            --primary: #1f7a54;
+            --primary-light: #6fc79a;
+            --primary-dark: #0b5d3b;
+            --primary-glow: rgba(31, 122, 84, 0.15);
             --accent: #f59e0b;
             --accent-light: #fbbf24;
             --accent-glow: rgba(245, 158, 11, 0.15);
@@ -49,17 +49,17 @@
         }
 
         .dark-mode {
-            --primary: #818cf8;
-            --primary-light: #a5b4fc;
-            --primary-dark: #6366f1;
-            --primary-glow: rgba(129, 140, 248, 0.15);
+            --primary: #6fc79a;
+            --primary-light: #9ad9b8;
+            --primary-dark: #1f7a54;
+            --primary-glow: rgba(111, 199, 154, 0.15);
             --accent: #fbbf24;
             --accent-light: #fcd34d;
             --accent-glow: rgba(251, 191, 36, 0.15);
-            --bg: #0c0f1a;
-            --bg-card: #161926;
-            --bg-card-hover: #1e2235;
-            --bg-input: #1e2235;
+            --bg: #111814;
+            --bg-card: #1b2520;
+            --bg-card-hover: #24302a;
+            --bg-input: #24302a;
             --text: #f1f5f9;
             --text-secondary: #94a3b8;
             --text-tertiary: #64748b;
@@ -132,7 +132,7 @@
         }
 
         .dark-mode .landing-nav {
-            background: rgba(12, 15, 26, 0.8);
+            background: rgba(17, 24, 20, 0.8);
         }
 
         .landing-nav.scrolled {
@@ -216,11 +216,11 @@
             padding: 100px 24px 60px;
             position: relative;
             overflow: hidden;
-            background: linear-gradient(160deg, #e0e7ff 0%, #f8fafc 30%, #f1f5f9 70%, #e0e7ff 100%);
+            background: linear-gradient(160deg, #e0ede6 0%, #f8fafc 30%, #f1f5f9 70%, #e0ede6 100%);
         }
 
         .dark-mode .hero {
-            background: linear-gradient(160deg, #0c0f1a 0%, #0f172a 30%, #1e1b4b 70%, #172554 100%);
+            background: linear-gradient(160deg, #111814 0%, #0f172a 30%, #0c2e20 70%, #12241c 100%);
         }
 
         /* Floating orbs */
@@ -239,7 +239,7 @@
             height: 400px;
             top: -100px;
             right: -100px;
-            background: radial-gradient(circle, rgba(99, 102, 241, 0.3), transparent 70%);
+            background: radial-gradient(circle, rgba(31, 122, 84, 0.3), transparent 70%);
         }
 
         .hero::after {
@@ -371,12 +371,12 @@
             cursor: pointer;
             transition: all 0.3s var(--ease);
             text-decoration: none;
-            box-shadow: 0 4px 20px rgba(99, 102, 241, 0.3);
+            box-shadow: 0 4px 20px rgba(31, 122, 84, 0.3);
         }
 
         .hero-cta:hover {
             transform: translateY(-2px);
-            box-shadow: 0 8px 30px rgba(99, 102, 241, 0.4);
+            box-shadow: 0 8px 30px rgba(31, 122, 84, 0.4);
             text-decoration: none;
         }
 
@@ -723,13 +723,13 @@
         }
 
         .mock-badge-collab {
-            background: rgba(99, 102, 241, 0.1);
-            color: #818cf8;
+            background: rgba(31, 122, 84, 0.1);
+            color: #6fc79a;
         }
 
         .mock-badge-child {
-            background: rgba(168, 85, 247, 0.1);
-            color: #a855f7;
+            background: rgba(194, 87, 26, 0.1);
+            color: #c2571a;
         }
 
         .dark-mode .mock-badge-draft {
@@ -904,7 +904,7 @@
             font-family: 'Outfit', sans-serif;
             font-size: 1.4rem;
             font-weight: 700;
-            box-shadow: 0 4px 20px rgba(99, 102, 241, 0.25);
+            box-shadow: 0 4px 20px rgba(31, 122, 84, 0.25);
         }
 
         .step-title {
@@ -1078,13 +1078,13 @@
        ══════════════════════════════════════ */
         .contact-section {
             text-align: center;
-            background: linear-gradient(160deg, #e0e7ff 0%, #f8fafc 50%, #f1f5f9 100%);
+            background: linear-gradient(160deg, #e0ede6 0%, #f8fafc 50%, #f1f5f9 100%);
             padding: 100px 24px;
             border-top: 1px solid var(--border);
         }
 
         .dark-mode .contact-section {
-            background: linear-gradient(160deg, #0c0f1a 0%, #1e1b4b 50%, #172554 100%);
+            background: linear-gradient(160deg, #111814 0%, #0c2e20 50%, #12241c 100%);
         }
 
         .contact-form-wrapper {
@@ -1137,13 +1137,13 @@
             font-weight: 600;
             cursor: pointer;
             transition: all 0.3s var(--ease);
-            box-shadow: 0 4px 16px rgba(99, 102, 241, 0.25);
+            box-shadow: 0 4px 16px rgba(31, 122, 84, 0.25);
             width: 100%;
         }
 
         .form-submit:hover {
             transform: translateY(-2px);
-            box-shadow: 0 6px 24px rgba(99, 102, 241, 0.35);
+            box-shadow: 0 6px 24px rgba(31, 122, 84, 0.35);
         }
 
         .form-submit:disabled {
@@ -1355,7 +1355,7 @@
         }
 
         .mock-badge-reading {
-            background: rgba(99, 102, 241, 0.15);
+            background: rgba(31, 122, 84, 0.15);
             color: var(--primary);
         }
 
@@ -1376,20 +1376,13 @@
     <nav class="landing-nav" id="landing-nav">
         <div class="nav-brand">
             <svg class="nav-logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none">
-                <defs>
-                    <linearGradient id="logo-gradient-nav" x1="0%" y1="0%" x2="100%" y2="100%">
-                        <stop offset="0%" style="stop-color:#4f46e5;stop-opacity:1" />
-                        <stop offset="100%" style="stop-color:#7c3aed;stop-opacity:1" />
-                    </linearGradient>
-                </defs>
-                <path
-                    d="M25 35 C 25 20, 45 20, 50 35 C 55 20, 75 20, 75 35 L 75 75 C 75 65, 55 65, 50 80 C 45 65, 25 65, 25 75 Z"
-                    fill="url(#logo-gradient-nav)" stroke="white" stroke-width="0" />
-                <path d="M30 40 C 30 30, 45 30, 48 40 L 48 75 C 45 65, 30 65, 30 72 Z" fill="white"
-                    fill-opacity="0.15" />
-                <path d="M52 40 C 55 30, 70 30, 70 40 L 70 72 C 70 65, 55 65, 52 75 Z" fill="white"
-                    fill-opacity="0.15" />
-            </svg>
+  <rect width="100" height="100" rx="22" fill="#0b5d3b"/>
+  <g transform="translate(-.75 0)" fill="#fff">
+    <rect x="20" y="24" width="16" height="52" rx="3"/>
+    <rect x="40" y="33" width="16" height="43" rx="3" fill="#f2b84b"/>
+    <rect x="66" y="24" width="16" height="52" rx="3" transform="rotate(-9 71 76)"/>
+  </g>
+</svg>
             <span class="nav-title">Bokbad</span>
         </div>
         <div class="nav-actions">
@@ -1403,18 +1396,13 @@
     <!-- ═══ Hero ═══ -->
     <section class="hero">
         <svg class="hero-logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none">
-            <defs>
-                <linearGradient id="logo-gradient-hero" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" style="stop-color:#4f46e5;stop-opacity:1" />
-                    <stop offset="100%" style="stop-color:#7c3aed;stop-opacity:1" />
-                </linearGradient>
-            </defs>
-            <path
-                d="M25 35 C 25 20, 45 20, 50 35 C 55 20, 75 20, 75 35 L 75 75 C 75 65, 55 65, 50 80 C 45 65, 25 65, 25 75 Z"
-                fill="url(#logo-gradient-hero)" stroke="white" stroke-width="0" />
-            <path d="M30 40 C 30 30, 45 30, 48 40 L 48 75 C 45 65, 30 65, 30 72 Z" fill="white" fill-opacity="0.15" />
-            <path d="M52 40 C 55 30, 70 30, 70 40 L 70 72 C 70 65, 55 65, 52 75 Z" fill="white" fill-opacity="0.15" />
-        </svg>
+  <rect width="100" height="100" rx="22" fill="#0b5d3b"/>
+  <g transform="translate(-.75 0)" fill="#fff">
+    <rect x="20" y="24" width="16" height="52" rx="3"/>
+    <rect x="40" y="33" width="16" height="43" rx="3" fill="#f2b84b"/>
+    <rect x="66" y="24" width="16" height="52" rx="3" transform="rotate(-9 71 76)"/>
+  </g>
+</svg>
         <h1 class="hero-title"><span class="gradient-text">Bokbad</span></h1>
         <p class="hero-subtitle">Din private leselogg for bøker — enkel, privat og heilt utan reklame.</p>
         <div class="hero-badges">

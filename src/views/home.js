@@ -3,7 +3,13 @@ import BookManager from '../bookManager.js';
 import { t } from '../i18n.js';
 import { showToast } from '../components/toast.js';
 import { escapeHtml, escapeAttribute, sanitizeImageUrl } from '../utils/escapeHtml.js';
-
+import {
+  formatDayHeading,
+  formatDuration,
+  formatMonth,
+  toLocalDateString
+} from '../utils/format.js';
+import { groupByDay, sortByLastRead, toLogEntries } from '../utils/readingLog.js';
 
 /**
  * Get localized genre label
@@ -15,211 +21,176 @@ export function getGenreLabel(key) {
   return label && label !== `genres.${key}` ? label : key;
 }
 
-let currentCarouselIndex = 0;
+const BOOKS_SHOWN = 3;
+const DAYS_PER_PAGE = 14;
+
+const FORMAT_ICONS = {
+  paper: '<path d="M4 19V5a2 2 0 0 1 2-2h13v18H6a2 2 0 0 1-2-2zM4 19a2 2 0 0 1 2-2h13"/>',
+  ebook: '<rect x="6" y="3" width="12" height="18" rx="2"/><path d="M11 18h2"/>',
+  audiobook:
+    '<path d="M5 14v-2a7 7 0 0 1 14 0v2"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/>'
+};
+
+let sessions = [];
+let daysShown = DAYS_PER_PAGE;
+let latestRequest = 0;
 
 /**
- * Render the home view
+ * Render the home view: books in progress with a log button, and the sessions day by day.
+ * Shows what we already have at once, then fetches the sessions again.
  * @param {Object} callbacks
  * @param {Function} callbacks.openDetailModal
  * @param {Function} callbacks.openSessionModal
- * @param {Function} callbacks.renderBooks
- * @param {Function} callbacks.updateFilterTabCounts
- * @param {Function} callbacks.openActivityCalendar
+ * @param {Function} callbacks.showLibrary
  */
-export function renderHome(callbacks) {
-  renderStreakTracker(callbacks);
-  loadGoalWidget(callbacks);
+export async function renderHome(callbacks) {
+  renderReadingNow(callbacks);
+  renderSessions(callbacks);
 
-  const readingBooks = BookManager.getBooksByStatus('reading');
-  // Sort by progress descending — most-read first
-  readingBooks.sort(
-    (a, b) => BookManager.getProgressPercent(b) - BookManager.getProgressPercent(a)
-  );
-  const upNextBooks = BookManager.getBooksByStatus('up-next');
-
-  const container = document.getElementById('reading-now-container');
-  const dotsEl = document.getElementById('carousel-dots');
-
-  // --- Reading Now Carousel ---
-  if (readingBooks.length === 0) {
-    container.innerHTML = `<div class="carousel-slide">
-      <div class="empty-state-inline" style="padding: var(--spacing-xl); border-style: dashed;">
-        <span class="empty-state-inline-icon" style="font-size: 2.5rem;">📚</span>
-        <p style="margin-bottom: var(--spacing-sm);">${t('home.emptyReading')}</p>
-        <button class="btn btn-primary btn-sm" onclick="document.getElementById('add-book-btn').click()" style="margin-top: var(--spacing-sm);">${t('library.addBook')}</button>
-      </div>
-    </div>`;
-    dotsEl.innerHTML = '';
-  } else {
-    container.innerHTML = readingBooks
-      .map((book, i) => {
-        const card = createHomeCard(book, true, true);
-        return `<div class="carousel-slide" data-index="${i}">${card}</div>`;
-      })
-      .join('');
-
-    // Dots
-    if (readingBooks.length > 1) {
-      dotsEl.innerHTML = readingBooks
-        .map(
-          (_, i) =>
-            `<button class="carousel-dot${i === 0 ? ' active' : ''}" data-index="${i}"></button>`
-        )
-        .join('');
-      dotsEl.querySelectorAll('.carousel-dot').forEach((dot) => {
-        dot.addEventListener('click', () => {
-          scrollToSlide(parseInt(dot.dataset.index));
-        });
-      });
-    } else {
-      dotsEl.innerHTML = '';
-    }
-
-    // Scroll-snap observer to update dots
-    const viewport = document.getElementById('reading-now-carousel');
-    viewport.addEventListener('scroll', () => {
-      const slideWidth = viewport.offsetWidth;
-      const idx = Math.round(viewport.scrollLeft / slideWidth);
-      if (idx !== currentCarouselIndex) {
-        currentCarouselIndex = idx;
-        updateCarouselDots(idx);
-      }
-    });
-  }
-
-  // --- Up Next (thumbnails) ---
-  const upNextContainer = document.getElementById('up-next-container');
-  if (upNextBooks.length === 0) {
-    upNextContainer.innerHTML =
-      '<div class="empty-state-inline"><span class="empty-state-inline-icon">⏭️</span>No books queued up yet</div>';
-  } else {
-    upNextContainer.innerHTML = upNextBooks
-      .map((book) => {
-        const safeCover = sanitizeImageUrl(book.cover_image);
-        const cover = safeCover
-          ? `<img class="up-next-thumb-img" src="${escapeAttribute(safeCover)}" alt="" />`
-          : `<div class="up-next-thumb-placeholder">📖</div>`;
-        const title = escapeHtml(book.name);
-        return `<div class="up-next-thumb" data-book-id="${book.id}">${cover}<div class="up-next-thumb-title">${title}</div></div>`;
-      })
-      .join('');
-    upNextContainer.querySelectorAll('.up-next-thumb').forEach((el) => {
-      el.addEventListener('click', () => callbacks.openDetailModal(parseInt(el.dataset.bookId)));
-    });
-  }
-
-  // Add click listeners for carousel cards
-  document.querySelectorAll('.home-card').forEach((card) => {
-    card.addEventListener('click', () => {
-      const bookId = parseInt(card.dataset.bookId);
-      callbacks.openDetailModal(bookId);
-    });
-  });
-
-  // --- Log Reading pill: Show if there are non-read books ---
-  const logBtn = document.getElementById('home-log-reading-btn');
-  const allNonRead = BookManager.books.filter((b) => b.status !== 'read');
-  if (allNonRead.length > 0) {
-    logBtn.classList.remove('hidden');
-  } else {
-    logBtn.classList.add('hidden');
+  const request = ++latestRequest;
+  try {
+    const result = await API.getAllReadingSessions();
+    if (!result.success || request !== latestRequest) return;
+    sessions = result.sessions;
+    renderReadingNow(callbacks);
+    renderSessions(callbacks);
+  } catch (error) {
+    console.error('Failed to load reading sessions:', error);
   }
 }
 
-function scrollToSlide(index) {
-  const viewport = document.getElementById('reading-now-carousel');
-  const slideWidth = viewport.offsetWidth;
-  viewport.scrollTo({ left: slideWidth * index, behavior: 'smooth' });
-  currentCarouselIndex = index;
-  updateCarouselDots(index);
+function renderReadingNow(callbacks) {
+  const books = sortByLastRead(BookManager.getBooksByStatus('reading'), sessions);
+  const container = document.getElementById('home-books');
+  container.innerHTML = books.length
+    ? books.slice(0, BOOKS_SHOWN).map(createBookCard).join('')
+    : `<p class="home-empty">${t('home.emptyReading')}</p>`;
+  container.querySelectorAll('.home-card-open').forEach((el) => {
+    el.addEventListener('click', () => callbacks.openDetailModal(parseInt(el.dataset.bookId)));
+  });
+  container.querySelectorAll('.home-card-log').forEach((el) => {
+    el.addEventListener('click', () => callbacks.openSessionModal(parseInt(el.dataset.bookId)));
+  });
+
+  // With nothing in progress, the way on is to pick a book from the library
+  const showAll = document.getElementById('home-show-all');
+  const hasMore = books.length > BOOKS_SHOWN;
+  const canPick = !books.length && BookManager.books.length > 0;
+  showAll.classList.toggle('hidden', !hasMore && !canPick);
+  showAll.textContent = hasMore ? t('home.showAll', { count: books.length }) : t('home.findBook');
+  showAll.onclick = () => callbacks.showLibrary(hasMore ? { status: 'reading' } : {});
 }
 
-function updateCarouselDots(activeIndex) {
-  document.querySelectorAll('.carousel-dot').forEach((dot, i) => {
-    dot.classList.toggle('active', i === activeIndex);
+function createBookCard(book) {
+  const safeCover = sanitizeImageUrl(book.cover_image);
+  const cover = safeCover
+    ? `<img src="${escapeAttribute(safeCover)}" alt="" class="home-card-cover" />`
+    : '<span class="home-card-cover"></span>';
+  const { now, of } = progressText(book);
+  return `
+    <div class="home-card">
+      <button class="home-card-open" data-book-id="${book.id}">
+        ${cover}
+        <span class="home-card-info">
+          <span class="home-card-name"><span>${escapeHtml(book.name)}</span>${formatIcon(book, 18)}</span>
+          <span class="home-card-progress"><strong>${now}</strong> ${of}</span>
+          <span class="home-card-track"><span style="width: ${BookManager.getProgressPercent(book)}%"></span></span>
+        </span>
+      </button>
+      <button class="home-card-log" data-book-id="${book.id}" aria-label="${escapeAttribute(`${t('home.log')} ${book.name}`)}">${t('home.log')}</button>
+    </div>
+  `;
+}
+
+function formatIcon(book, size) {
+  const format = FORMAT_ICONS[book.format] ? book.format : 'paper';
+  return `<svg class="home-format" role="img" aria-label="${t(`home.${format}`)}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${FORMAT_ICONS[format]}</svg>`;
+}
+
+function progressText(book) {
+  const of = (total) => (total ? t('home.of', { total }) : '');
+  if (book.format === 'audiobook') {
+    return {
+      now: formatDuration(book.current_duration_min),
+      of: of(book.total_duration_min && formatDuration(book.total_duration_min))
+    };
+  }
+  if (book.format === 'ebook') {
+    return {
+      now: `${Math.round(book.current_percentage || 0)} %`,
+      of: of(book.total_pages && t('home.pages', { count: book.total_pages }))
+    };
+  }
+  return { now: t('home.page', { page: book.current_page || 0 }), of: of(book.total_pages) };
+}
+
+function renderSessions(callbacks) {
+  const today = toLocalDateString();
+  const entries = toLogEntries(BookManager.books, sessions);
+  const thisMonth = entries.filter((e) => e.date.startsWith(today.slice(0, 7)));
+  const days = groupByDay(entries);
+
+  document.getElementById('home-month').textContent = formatMonth(today);
+  document.getElementById('home-month-sum').textContent = summaryText(thisMonth);
+
+  const container = document.getElementById('home-sessions');
+  container.innerHTML =
+    (thisMonth.length ? '' : `<p class="home-empty">${t('home.emptyMonth')}</p>`) +
+    days
+      .slice(0, daysShown)
+      .map(
+        (day) =>
+          `<h3 class="home-day">${formatDayHeading(day.date)}</h3>${day.entries.map(createEntryRow).join('')}`
+      )
+      .join('');
+  container.querySelectorAll('.home-entry').forEach((el) => {
+    el.addEventListener('click', () => callbacks.openDetailModal(parseInt(el.dataset.bookId)));
   });
+
+  const more = document.getElementById('home-more-days');
+  more.classList.toggle('hidden', days.length <= daysShown);
+  more.onclick = () => {
+    daysShown += DAYS_PER_PAGE;
+    renderSessions(callbacks);
+  };
+}
+
+function createEntryRow({ book, unit, from, to, pages, minutes }) {
+  const show = (value) => (unit === 'minutes' ? formatDuration(value) : value);
+  let range = '';
+  if (to !== null) {
+    const key = from === null ? 'home.rangeTo' : 'home.range';
+    range = t(key, { from: show(from), to: show(to) });
+    if (unit === 'percent') range += ' %';
+    if (unit === 'pages') range = `${t('home.pageWord')} ${range}`;
+  }
+  return `
+    <button class="home-entry" data-book-id="${book.id}">
+      ${formatIcon(book, 20)}
+      <span class="home-entry-book"><span class="home-entry-name">${escapeHtml(book.name)}</span><span class="home-entry-range">${range}</span></span>
+      <strong>${pages ? t('home.pagesShort', { count: pages }) : ''}</strong>
+      <span class="home-entry-time">${minutes ? formatDuration(minutes) : ''}</span>
+    </button>
+  `;
+}
+
+function summaryText(entries) {
+  const pages = entries.reduce((sum, e) => sum + e.pages, 0);
+  const minutes = entries.reduce((sum, e) => sum + e.minutes, 0);
+  const parts = [];
+  if (pages) parts.push(t('home.pages', { count: pages }));
+  if (minutes) parts.push(formatDuration(minutes));
+  return parts.join(', ');
 }
 
 /**
- * Show book picker for log reading
- * @param {Array} readingBooks
- * @param {Array} otherBooks
+ * Render the streak and the reading goal at the top of the dashboard
  * @param {Object} callbacks
+ * @param {Function} callbacks.openActivityCalendar
  */
-export function showBookPicker(readingBooks, otherBooks, callbacks) {
-  // Remove existing picker
-  const existing = document.querySelector('.book-picker-dropdown');
-  if (existing) {
-    existing.remove();
-    return;
-  }
-
-  const wrapper = document.getElementById('home-view');
-  const dropdown = document.createElement('div');
-  dropdown.className = 'book-picker-dropdown';
-  dropdown.style.position = 'fixed';
-  dropdown.style.bottom = '140px';
-  dropdown.style.right = '16px';
-  dropdown.style.zIndex = '200';
-
-  const renderItem = (book, isOther = false) => {
-    const safeCover = sanitizeImageUrl(book.cover_image);
-    const coverHtml = safeCover
-      ? `<img src="${escapeAttribute(safeCover)}" alt="" class="book-picker-thumb" />`
-      : '<div class="book-picker-thumb-placeholder">📖</div>';
-
-    return `
-      <button class="book-picker-item${isOther ? ' book-picker-other' : ''}" data-book-id="${book.id}" data-needs-promote="${isOther}">
-        ${coverHtml}
-        <span class="book-picker-name">${escapeHtml(book.name)}</span>
-      </button>
-    `;
-  };
-
-  let html = '';
-  if (readingBooks.length > 0) {
-    html += readingBooks.map((b) => renderItem(b, false)).join('');
-  }
-  if (otherBooks.length > 0) {
-    if (readingBooks.length > 0) {
-      html += '<div class="book-picker-divider">' + t('home.otherBooks') + '</div>';
-    }
-    html += otherBooks.map((b) => renderItem(b, true)).join('');
-  }
-
-  dropdown.innerHTML = html;
-  wrapper.appendChild(dropdown);
-
-  dropdown.querySelectorAll('.book-picker-item').forEach((item) => {
-    item.addEventListener('click', async () => {
-      const bookId = parseInt(item.dataset.bookId);
-      const needsPromote = item.dataset.needsPromote === 'true';
-      dropdown.remove();
-
-      if (needsPromote) {
-        // Auto-promote to "reading"
-        const result = await BookManager.updateBook({ id: bookId, status: 'reading' });
-        if (result.success) {
-          showToast(t('toast.bookMovedReading'), 'success');
-          callbacks.renderHome();
-          callbacks.renderBooks();
-          callbacks.updateFilterTabCounts();
-        }
-      }
-      callbacks.openSessionModal(bookId);
-    });
-  });
-
-  // Close on outside click
-  setTimeout(() => {
-    const closeHandler = (e) => {
-      if (!dropdown.contains(e.target)) {
-        dropdown.remove();
-        document.removeEventListener('click', closeHandler);
-      }
-    };
-    document.addEventListener('click', closeHandler);
-  }, 10);
+export function renderGoals(callbacks) {
+  renderStreakTracker(callbacks);
+  loadGoalWidget();
 }
 
 // Streak tracker
@@ -270,12 +241,8 @@ async function renderStreakTracker(callbacks) {
   }
 }
 
-/**
- * Load and render the reading goal widget
- * @param {Object} callbacks
- * @param {Function} callbacks.openSettings
- */
-export async function loadGoalWidget(_callbacks) {
+/** Load and render the reading goal widget */
+export async function loadGoalWidget() {
   try {
     const year = new Date().getFullYear();
     const result = await API.getGoal(year);
@@ -332,66 +299,6 @@ export function showBooksReadList() {
     )
     .join('');
   showToast(`<strong>Books read in ${new Date().getFullYear()}:</strong>${list}`, 'info', 6000, {
-    allowHtml: true,
+    allowHtml: true
   });
-}
-
-function createHomeCard(book, isReading, isFeatured = false) {
-  const safeCover = sanitizeImageUrl(book.cover_image);
-  const coverImg = safeCover
-    ? `<img src="${escapeAttribute(safeCover)}" alt="${escapeHtml(book.name)}" class="home-card-cover" />`
-    : `<div class="home-card-cover-placeholder">📖</div>`;
-
-  const authorsHtml =
-    book.authors && book.authors.length > 0
-      ? `<div class="home-card-authors">${escapeHtml(book.authors.join(', '))}</div>`
-      : '';
-
-  // Format overlay badge on cover (emoji only, floating circle)
-  let formatOverlay = '';
-  if (book.format === 'audiobook') {
-    formatOverlay = '<span class="cover-format-badge">🎧</span>';
-  } else if (book.format === 'ebook') {
-    formatOverlay = '<span class="cover-format-badge">📱</span>';
-  }
-
-  // Wrap cover + badge in relative container
-  const coverHtml = `<div class="home-card-cover-wrap">${coverImg}${formatOverlay}</div>`;
-
-  // Circular progress ring for reading books
-  let progressRingHtml = '';
-  if (isReading) {
-    const pct = BookManager.getProgressPercent(book);
-    const radius = 22;
-    const circumference = 2 * Math.PI * radius;
-    const offset = circumference - (pct / 100) * circumference;
-    progressRingHtml = `
-      <div class="progress-ring-wrapper">
-        <svg class="progress-ring" width="56" height="56" viewBox="0 0 56 56">
-          <circle class="progress-ring-bg" cx="28" cy="28" r="${radius}" fill="none" stroke-width="4" />
-          <circle class="progress-ring-fill" cx="28" cy="28" r="${radius}" fill="none" stroke-width="4"
-            stroke-dasharray="${circumference}" stroke-dashoffset="${offset}"
-            stroke-linecap="round" transform="rotate(-90 28 28)" />
-          <text x="28" y="29" text-anchor="middle" dominant-baseline="middle" class="progress-ring-text">${pct}%</text>
-        </svg>
-      </div>
-    `;
-  }
-
-  const cardClass = isFeatured
-    ? 'home-card home-card-reading home-card-featured'
-    : `home-card ${isReading ? 'home-card-reading' : 'home-card-upnext'}`;
-
-  return `
-    <div class="${cardClass}" data-book-id="${book.id}">
-      ${coverHtml}
-      <div class="home-card-info">
-        ${progressRingHtml}
-        <div class="home-card-text">
-          <div class="home-card-title">${escapeHtml(book.name)}</div>
-          ${authorsHtml}
-        </div>
-      </div>
-    </div>
-  `;
 }

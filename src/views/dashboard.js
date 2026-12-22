@@ -180,7 +180,7 @@ function renderChart(monthlyData, prevYearData = null, prevYear = null) {
     {
       label: t('dashboard.booksReadChart'),
       data,
-      backgroundColor: '#6366f1',
+      backgroundColor: '#2f9467',
       borderRadius: 4,
     },
   ];
@@ -191,11 +191,11 @@ function renderChart(monthlyData, prevYearData = null, prevYear = null) {
       label: `${prevYear}`,
       data: prevYearData.map((m) => m.count),
       type: 'line',
-      borderColor: '#a5b4fc',
+      borderColor: '#c2571a',
       borderDash: [5, 5],
       borderWidth: 2,
       pointRadius: 3,
-      pointBackgroundColor: '#a5b4fc',
+      pointBackgroundColor: '#c2571a',
       fill: false,
       tension: 0.3,
     });
@@ -236,14 +236,14 @@ function renderGenreChart(genres) {
   const topGenres = genres.slice(0, 8);
 
   const colors = [
-    '#6366f1',
-    '#8b5cf6',
-    '#a855f7',
-    '#d946ef',
-    '#ec4899',
-    '#f43f5e',
-    '#f97316',
-    '#eab308',
+    '#2f9467',
+    '#c2571a',
+    '#2b6cb0',
+    '#d39b22',
+    '#0f8a94',
+    '#b3344c',
+    '#8aa84a',
+    '#7b8780',
   ];
 
   genreChart = new Chart(ctx, {
@@ -317,13 +317,13 @@ function renderDailyChart(days) {
         {
           label: t('dashboard.readingTime'),
           data: days.map((d) => d.readMinutes),
-          backgroundColor: '#6366f1',
+          backgroundColor: '#2f9467',
           borderRadius: 2,
         },
         {
           label: t('dashboard.listeningTime'),
           data: days.map((d) => d.listenMinutes),
-          backgroundColor: '#a855f7',
+          backgroundColor: '#c2571a',
           borderRadius: 2,
         },
       ],
