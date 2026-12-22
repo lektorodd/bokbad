@@ -36,7 +36,29 @@ function ensureSession() {
 function isAuthenticated() {
     ensureSession();
     return isset($_SESSION['user_id']) && isset($_SESSION['username'])
-        && getAccessError($_SESSION['user_id']) === null;
+        && getAccessError($_SESSION['user_id']) === null
+        && sessionPasskeyExists();
+}
+
+// The shared passkeys, set up for the address Bokbad is opened at
+function getPasskeys() {
+    require_once __DIR__ . '/../passkey/Passkeys.php';
+    $host = $_SERVER['HTTP_HOST'] ?? '';
+    if (!in_array($host, ['bok.lektorodd.no', 'bokbad.lektorodd.no'], true)) {
+        $host = 'bok.lektorodd.no';
+    }
+    return new Passkeys(Database::getInstance()->getConnection(), 'bokbad', "https://$host");
+}
+
+// False when this session began with a passkey that has since been removed in
+// the admin app, for example because the phone is lost.
+function sessionPasskeyExists() {
+    static $exists = [];
+    $id = $_SESSION['passkey_id'] ?? null;
+    if ($id === null) {
+        return true;
+    }
+    return $exists[$id] ??= getPasskeys()->isValid($id, $_SESSION['user_id']);
 }
 
 // Why this user may not use Bokbad, or null if they may.
@@ -112,8 +134,8 @@ function requireAdmin() {
     }
 }
 
-// Login user
-function loginUser($userId, $username, $role = 'user', $mustChangePw = false) {
+// Login user. $passkeyId is the passkey used, or null for a password.
+function loginUser($userId, $username, $role = 'user', $mustChangePw = false, $passkeyId = null) {
     ensureSession();
     // Defend against session fixation by rotating session ID on auth.
     session_regenerate_id(true);
@@ -122,6 +144,7 @@ function loginUser($userId, $username, $role = 'user', $mustChangePw = false) {
     $_SESSION['user_role'] = $role;
     $_SESSION['must_change_password'] = (bool)$mustChangePw;
     $_SESSION['login_time'] = time();
+    $_SESSION['passkey_id'] = $passkeyId;
 }
 
 // Logout user

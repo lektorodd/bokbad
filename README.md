@@ -1,4 +1,4 @@
-# Bokbad - Book Tracking App ![Version](https://img.shields.io/badge/version-1.19.1-blue.svg)
+# Bokbad - Book Tracking App ![Version](https://img.shields.io/badge/version-1.20.0-blue.svg)
 
 A self-hosted, mobile-first web app for tracking your reading life. Keep a personal library of books you've read, are reading, or want to read — log reading sessions, set yearly goals, track streaks, and visualize your progress with charts and statistics. Supports paper books, e-books, and audiobooks with format-specific progress tracking, ISBN barcode scanning, and multi-language support (English & Norwegian).
 
@@ -73,6 +73,7 @@ If running frontend and backend on different ports, update `vite.config.js` to p
 bokbad/
 ├── api/                    # PHP backend
 │   ├── auth/              # Authentication endpoints
+│   ├── passkey/           # Shared passkey code, copied unchanged from the admin repo
 │   ├── books/             # Book CRUD endpoints
 │   ├── upload/            # Image upload handler
 │   ├── metadata/          # ISBN lookup
@@ -95,7 +96,7 @@ bokbad/
 
 ## Features
 
-- ✅ User authentication
+- ✅ User authentication, with password or passkey
 - ✅ Multi-user support with admin panel
 - ✅ Add/edit/delete books
 - ✅ Multiple authors support
@@ -161,6 +162,7 @@ npm run build
 - `POST /api/auth/login.php` - Login
 - `POST /api/auth/logout.php` - Logout
 - `GET /api/auth/check.php` - Check auth status
+- `POST /api/auth/passkey.php` - Sign in with or create a passkey
 
 ### Books
 - `GET /api/books/index.php` - Get all books (with filters)

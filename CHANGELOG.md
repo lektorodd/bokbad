@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.20.0] - 2026-12-22
+
+### Added
+- **Passkeys** — sign in with face, fingerprint or PIN. Create a passkey under Settings, or open a link with a one-time code from the admin app. Passwords still work.
+- The passkey belongs to `lektorodd.no`, so the same one will work in the other apps as they add support.
+- Removing a passkey in the admin app signs out the device that used it at its next call.
+
+### Before deploying
+1. Run `database/migration_passkeys.sql` from the admin repo.
+2. Run `database/migration_v9_passkeys.sql`.
+3. Upload `api/passkey/` with its subfolders, in addition to the usual files.
+
 ## [1.19.1] - 2026-12-22
 
 ### Fixed
