@@ -49,6 +49,30 @@
           </div>
           <p data-i18n="app.subtitle">Track your reading journey</p>
         </div>
+        <!-- Shown instead of the form when the page is opened with a one-time code -->
+        <div id="passkey-code-panel" class="login-form hidden">
+          <p data-i18n="passkey.codeIntro">
+            Create a passkey on this device. After that you sign in with your face, fingerprint or
+            PIN, without a password.
+          </p>
+          <button
+            type="button"
+            id="passkey-code-btn"
+            class="btn btn-primary btn-block"
+            data-i18n="passkey.create"
+          >
+            Create passkey
+          </button>
+          <div id="passkey-code-error" class="error-message"></div>
+          <button
+            type="button"
+            id="passkey-code-skip"
+            class="btn btn-secondary btn-block"
+            data-i18n="passkey.skip"
+          >
+            Not now
+          </button>
+        </div>
         <form id="login-form" class="login-form">
           <div class="form-group">
             <label for="username" data-i18n="login.username">Username</label>
@@ -73,6 +97,16 @@
           <button type="submit" class="btn btn-primary btn-block" data-i18n="login.submit">
             Log In
           </button>
+          <div id="passkey-login" class="hidden">
+            <button
+              type="button"
+              id="passkey-login-btn"
+              class="btn btn-secondary btn-block"
+              data-i18n="passkey.login"
+            >
+              Sign in with a passkey
+            </button>
+          </div>
           <div id="login-error" class="error-message"></div>
         </form>
       </div>
@@ -1260,6 +1294,25 @@
             <div id="password-status" class="error-message"></div>
 
             <hr />
+
+            <div id="passkey-settings" class="hidden">
+              <h3 data-i18n="passkey.title">🔐 Passkey</h3>
+              <p class="settings-description" data-i18n="passkey.description">
+                Sign in with your face, fingerprint or PIN. If you lose the device, ask the
+                administrator to remove its passkey.
+              </p>
+              <button
+                type="button"
+                id="passkey-add-btn"
+                class="btn btn-primary"
+                data-i18n="passkey.create"
+              >
+                Create passkey
+              </button>
+              <div id="passkey-add-error" class="error-message"></div>
+
+              <hr />
+            </div>
 
             <h3 data-i18n="settings.dataBackup">💾 Data Backup</h3>
             <div class="settings-actions">

@@ -54,6 +54,15 @@ class Auth {
   }
 
   /**
+   * Take over the session from a passkey login
+   * @param {{user: User, csrf_token: string}} result
+   */
+  static setSignedIn(result) {
+    API.setCsrfToken(result.csrf_token);
+    this.currentUser = result.user;
+  }
+
+  /**
    * Log out the current user
    * @returns {Promise<boolean>}
    */

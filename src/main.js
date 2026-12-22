@@ -3,6 +3,7 @@ import './style.css';
 import Auth from './auth.js';
 import BookManager from './bookManager.js';
 import API from './api.js';
+import { setupPasskeys, openCodeFromAddress } from './passkey.js';
 import { t, getLocale, setLocale, initI18n } from './i18n.js';
 import { escapeHtml } from './utils/escapeHtml.js';
 import { debounce } from './utils/debounce.js';
@@ -236,14 +237,10 @@ function showApp() {
 
 // The login view and the app stay in the DOM between logins, so their
 // listeners must only be attached once. Attached twice, toggles cancel out.
-let loginListenersReady = false;
 let appListenersReady = false;
 let adminListenersReady = false;
 
 function setupLoginListeners() {
-  if (loginListenersReady) return;
-  loginListenersReady = true;
-
   const form = document.getElementById('login-form');
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -258,12 +255,17 @@ function setupLoginListeners() {
     if (result.success) {
       errorEl.textContent = '';
       document.getElementById('password').value = '';
-      await enterApp();
-      // Start on home, also when the last user logged out from another view
-      switchView('home');
+      await enterAppAtHome();
     } else {
       errorEl.textContent = result.error;
     }
+  });
+
+  setupPasskeys({
+    onSignedIn: enterAppAtHome,
+    onCodeDismissed: async () => {
+      if (Auth.isAuthenticated()) await enterApp();
+    },
   });
 }
 
@@ -292,6 +294,12 @@ async function enterApp() {
   }
 }
 
+// Start on home, also when the last user logged out from another view
+async function enterAppAtHome() {
+  await enterApp();
+  switchView('home');
+}
+
 // ============ Data Loading ============
 async function loadBooks() {
   await BookManager.loadBooks();
@@ -317,7 +325,6 @@ function setupEventListeners() {
   document.getElementById('logout-btn').addEventListener('click', async () => {
     await Auth.logout();
     showLogin();
-    setupLoginListeners();
   });
 
   // Bottom navigation
@@ -718,16 +725,21 @@ async function init() {
     Auth.currentUser = null;
     showToast(t('toast.sessionExpired'), 'error');
     showLogin();
-    setupLoginListeners();
+  });
+
+  // A link with a one-time code, opened while the app is already running
+  window.addEventListener('hashchange', () => {
+    if (openCodeFromAddress()) showLogin();
   });
 
   const isAuthenticated = await Auth.checkAuthentication();
+  setupLoginListeners();
 
-  if (isAuthenticated) {
-    await enterApp();
-  } else {
+  // The code may belong to someone else than the user who is signed in here
+  if (openCodeFromAddress() || !isAuthenticated) {
     showLogin();
-    setupLoginListeners();
+  } else {
+    await enterApp();
   }
 }
 

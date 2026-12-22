@@ -2,7 +2,7 @@
 -- MySQL Database Setup
 -- This is the complete, current schema (includes all migrations through v8)
 -- It also includes the shared user tables from the admin app (is_active,
--- last_login_at, must_change_password, platform_apps, user_app_access),
+-- last_login_at, must_change_password, platform_apps, user_app_access, passkey_handle and user_passkey*),
 -- because Bokbad needs them to log users in
 
 -- Create database (run this first)
@@ -19,6 +19,7 @@ CREATE TABLE IF NOT EXISTS users (
     must_change_password TINYINT(1) NOT NULL DEFAULT 0,
     last_login_at TIMESTAMP NULL DEFAULT NULL,
     display_name VARCHAR(200) DEFAULT NULL,
+    passkey_handle CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NULL UNIQUE COMMENT 'Opaque id stored in the passkey',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     INDEX idx_username (username)
@@ -40,10 +41,11 @@ CREATE TABLE IF NOT EXISTS platform_apps (
     display_name VARCHAR(200) NOT NULL,
     url VARCHAR(500),
     icon VARCHAR(10) DEFAULT '📱',
+    supports_passkey TINYINT(1) NOT NULL DEFAULT 0,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-INSERT IGNORE INTO platform_apps (id, display_name, icon) VALUES ('bokbad', 'Bokbad', '📚');
+INSERT IGNORE INTO platform_apps (id, display_name, icon, supports_passkey) VALUES ('bokbad', 'Bokbad', '📚', 1);
 
 CREATE TABLE IF NOT EXISTS user_app_access (
     user_id INT NOT NULL,
@@ -52,6 +54,32 @@ CREATE TABLE IF NOT EXISTS user_app_access (
     PRIMARY KEY (user_id, app_id),
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
     FOREIGN KEY (app_id) REFERENCES platform_apps(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Passkeys, shared by all apps (same as migration_passkeys.sql in the admin repo)
+CREATE TABLE IF NOT EXISTS user_passkeys (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    credential_id VARBINARY(1023) NOT NULL,
+    public_key TEXT NOT NULL,
+    sign_count INT UNSIGNED NOT NULL DEFAULT 0,
+    label VARCHAR(100) NOT NULL,
+    created_app VARCHAR(50) NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    last_used_at DATETIME NULL,
+    UNIQUE KEY uq_credential (credential_id),
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- One-time codes for creating a passkey without a password. Only the hash is stored.
+CREATE TABLE IF NOT EXISTS user_passkey_codes (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    code_hash CHAR(64) NOT NULL UNIQUE,
+    expires_at DATETIME NOT NULL,
+    used_at DATETIME NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Books table

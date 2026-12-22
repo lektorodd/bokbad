@@ -40,6 +40,30 @@ class API {
     return result;
   }
 
+  /**
+   * Call the passkey endpoint. Unlike the other calls, this throws when the
+   * answer is not a success, with the HTTP status on the error.
+   * @param {Object} body
+   * @returns {Promise<any>}
+   */
+  static async passkey(body) {
+    /** @type {Record<string, string>} */
+    const headers = { 'Content-Type': 'application/json' };
+    if (csrfToken) headers['X-CSRF-Token'] = csrfToken;
+
+    const response = await fetch(`${API_BASE}/auth/passkey.php`, {
+      method: 'POST',
+      credentials: 'include',
+      headers,
+      body: JSON.stringify(body)
+    });
+    const result = await response.json();
+    if (!result.success) {
+      throw Object.assign(new Error(result.error), { status: response.status });
+    }
+    return result;
+  }
+
   /** @returns {Promise<Object>} */
   static async logout() {
     return this.post('/auth/logout.php');

@@ -15,6 +15,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Colours** — purple is gone everywhere: buttons, charts, login and the demo page. The app is now green, in light and dark mode, and uses the Figtree typeface.
 - **E-book sessions** — the matching page is stored with the percentage when the page count is known, so the log can show how many pages were read.
 
+## [1.20.0] - 2026-12-22
+
+### Added
+- **Passkeys** — sign in with face, fingerprint or PIN. Create a passkey under Settings, or open a link with a one-time code from the admin app. Passwords still work.
+- The passkey belongs to `lektorodd.no`, so the same one will work in the other apps as they add support.
+- Removing a passkey in the admin app signs out the device that used it at its next call.
+
+### Before deploying
+1. Run `database/migration_passkeys.sql` from the admin repo.
+2. Run `database/migration_v9_passkeys.sql`.
+3. Upload `api/passkey/` with its subfolders, in addition to the usual files.
+
 ## [1.19.1] - 2026-12-22
 
 ### Fixed
