@@ -16,6 +16,23 @@
         "rememberMe": "Remember me",
         "submit": "Log In"
     },
+    "passkey": {
+        "title": "🔐 Passkey",
+        "description": "Sign in with your face, fingerprint or PIN. If you lose the device, ask the administrator to remove its passkey.",
+        "login": "Sign in with a passkey",
+        "create": "Create passkey",
+        "created": "The passkey is saved",
+        "codeIntro": "Create a passkey on this device. After that you sign in with your face, fingerprint or PIN, without a password.",
+        "skip": "Not now",
+        "unsupported": "This browser does not support passkeys. Copy the link and open it in Safari or Chrome.",
+        "alreadyRegistered": "This device already has a passkey. Sign in with it.",
+        "tooManyAttempts": "Too many attempts. Wait 15 minutes and try again.",
+        "badCode": "The code has been used or has expired. Ask for a new one.",
+        "unknown": "The passkey was not accepted. Sign in with your password.",
+        "changePasswordFirst": "Change your password first, then try again.",
+        "noAccess": "You do not have access to Bokbad.",
+        "failed": "Something went wrong with the passkey. Try again."
+    },
     "menu": {
         "darkMode": "Dark Mode",
         "lightMode": "Light Mode",
