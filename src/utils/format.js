@@ -74,3 +74,41 @@ export function toLocalDateString(date = new Date()) {
   const day = String(date.getDate()).padStart(2, '0');
   return `${date.getFullYear()}-${month}-${day}`;
 }
+
+/**
+ * Heading for a day: "I dag", "I går", "Mandag 21." this month, otherwise with month (and year).
+ * @param {string} dateStr - ISO date string (YYYY-MM-DD)
+ * @returns {string}
+ */
+export function formatDayHeading(dateStr) {
+  const now = new Date();
+  const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+  if (dateStr === toLocalDateString(now)) return t('time.today');
+  if (dateStr === toLocalDateString(yesterday)) return t('time.yesterday');
+
+  const date = new Date(dateStr + 'T12:00:00');
+  const locale = getLocale() === 'no' ? 'nb' : getLocale();
+  const sameYear = date.getFullYear() === now.getFullYear();
+  const weekday = new Intl.DateTimeFormat(locale, { weekday: 'long' }).format(date);
+  const day = new Intl.DateTimeFormat(locale, {
+    day: 'numeric',
+    month: sameYear && date.getMonth() === now.getMonth() ? undefined : 'long',
+    year: sameYear ? undefined : 'numeric',
+  }).format(date);
+  return `${capitalize(weekday)} ${day}`;
+}
+
+/**
+ * Month name for a date, e.g. "Desember"
+ * @param {string} dateStr - ISO date string (YYYY-MM-DD)
+ * @returns {string}
+ */
+export function formatMonth(dateStr) {
+  const locale = getLocale() === 'no' ? 'nb' : getLocale();
+  const date = new Date(dateStr + 'T12:00:00');
+  return capitalize(new Intl.DateTimeFormat(locale, { month: 'long' }).format(date));
+}
+
+function capitalize(text) {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}

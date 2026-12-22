@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.21.0] - 2026-12-22
+
+### Changed
+- **New front page** — the three books you read last, each with its own "Log" button, and every reading session day by day below, with pages and time for the month. The rest of the books in progress are behind "Show all".
+- **New book** — the button is at the top of the front page instead of floating over the content.
+- **Streak and reading goal** — moved from the front page to the top of the dashboard. "Up next" is no longer on the front page; use the filter in the library.
+- **New logo and app icon** — three books on green. An icon already on the home screen may need to be removed and added again.
+- **Colours** — purple is gone everywhere: buttons, charts, login and the demo page. The app is now green, in light and dark mode, and uses the Figtree typeface.
+- **E-book sessions** — the matching page is stored with the percentage when the page count is known, so the log can show how many pages were read.
+
 ## [1.19.1] - 2026-12-22
 
 ### Fixed

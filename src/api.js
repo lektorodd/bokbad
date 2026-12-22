@@ -263,6 +263,14 @@ class API {
   }
 
   /**
+   * Get the reading sessions of all books
+   * @returns {Promise<Object>}
+   */
+  static async getAllReadingSessions() {
+    return this.get('/books/reading_sessions.php');
+  }
+
+  /**
    * Create a new reading session
    * @param {Object} data
    * @returns {Promise<Object>}

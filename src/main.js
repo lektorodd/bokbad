@@ -16,7 +16,7 @@ import { setupAdminEventListeners } from './components/admin.js';
 import { loadSeriesList } from './components/series.js';
 
 // ============ View imports ============
-import { renderHome, showBookPicker, showBooksReadList, loadGoalWidget } from './views/home.js';
+import { renderHome, renderGoals, showBooksReadList, loadGoalWidget } from './views/home.js';
 import {
   renderBooks,
   populateFilterDropdowns,
@@ -72,10 +72,11 @@ function homeCallbacks() {
   return {
     openDetailModal: (bookId) => openDetailModal(bookId, detailCallbacks()),
     openSessionModal: (bookId) => openSessionModal(bookId, { renderHome: () => renderHome(homeCallbacks()) }),
-    renderBooks: () => renderBooks(libraryCallbacks()),
-    updateFilterTabCounts,
-    openActivityCalendar,
-    openSettings,
+    showLibrary: (filters) =>
+      navigateToLibraryWithFilter(filters, {
+        switchView,
+        renderActiveFilterPills: () => renderActiveFilterPills(filterPillCallbacks()),
+      }),
   };
 }
 
@@ -123,7 +124,7 @@ function bookModalCallbacks() {
 
 function settingsCallbacks() {
   return {
-    loadGoalWidget: () => loadGoalWidget(homeCallbacks()),
+    loadGoalWidget: () => loadGoalWidget(),
     renderHome: () => renderHome(homeCallbacks()),
     renderBooks: () => renderBooks(libraryCallbacks()),
   };
@@ -150,14 +151,9 @@ function switchView(viewName) {
     } else if (viewName === 'library') {
       renderBooks(libraryCallbacks());
     } else if (viewName === 'dashboard') {
+      renderGoals({ openActivityCalendar });
       loadDashboard();
     }
-  }
-
-  // Show FAB only on home view
-  const fab = document.getElementById('add-book-btn');
-  if (fab) {
-    fab.classList.toggle('fab-hidden', viewName !== 'home');
   }
 }
 
@@ -537,25 +533,6 @@ function setupEventListeners() {
   });
   document.addEventListener('click', () => {
     document.getElementById('header-menu-dropdown')?.classList.add('hidden');
-  });
-
-  // FAB: Log Reading
-  document.getElementById('home-log-reading-btn').addEventListener('click', () => {
-    const reading = BookManager.getBooksByStatus('reading');
-    const otherBooks = BookManager.books.filter(
-      (b) => b.status !== 'read' && b.status !== 'reading'
-    );
-    if (reading.length === 1 && otherBooks.length === 0) {
-      openSessionModal(reading[0].id, { renderHome: () => renderHome(homeCallbacks()) });
-    } else {
-      showBookPicker(reading, otherBooks, {
-        renderHome: () => renderHome(homeCallbacks()),
-        renderBooks: () => renderBooks(libraryCallbacks()),
-        updateFilterTabCounts,
-        openSessionModal: (bookId) =>
-          openSessionModal(bookId, { renderHome: () => renderHome(homeCallbacks()) }),
-      });
-    }
   });
 
   // Year selector

@@ -301,6 +301,8 @@ async function loadDetailSessions(bookId) {
  */
 export function closeDetailModal() {
   const modal = document.getElementById('detail-modal');
+  // Already closed: the closing animation would run the next time it opens
+  if (modal.classList.contains('hidden')) return;
   modal.classList.add('modal-closing');
   modal.addEventListener(
     'animationend',

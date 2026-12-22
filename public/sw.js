@@ -1,5 +1,5 @@
 // Bokbad Service Worker — Offline caching
-const CACHE_NAME = 'bokbad-v3';
+const CACHE_NAME = 'bokbad-v4';
 const STATIC_ASSETS = [
     '/',
     '/logo.svg',

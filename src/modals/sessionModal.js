@@ -431,6 +431,8 @@ export async function handleSessionSubmit(e, callbacks) {
       return;
     }
     data.percentage = inputValue;
+    // Store the matching page too, so the log can show how far the session went
+    if (book.total_pages) data.pages_read = Math.round((inputValue / 100) * book.total_pages);
     data.duration_minutes = duration ? parseInt(duration) : undefined;
   }
 
