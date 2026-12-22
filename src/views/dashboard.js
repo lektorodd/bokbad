@@ -1,5 +1,6 @@
 import API from '../api.js';
 import { t } from '../i18n.js';
+import { toLocalDateString } from '../utils/format.js';
 import { Chart, registerables } from 'chart.js';
 import { getGenreLabel } from './home.js';
 
@@ -30,17 +31,17 @@ export function setCurrentPeriod(period) {
 function getDateRange(period) {
   const now = new Date();
   if (period === 'year') {
-    return { from: `${now.getFullYear()}-01-01`, to: now.toISOString().split('T')[0] };
+    return { from: `${now.getFullYear()}-01-01`, to: toLocalDateString(now) };
   }
   if (period === '12m') {
     const past = new Date(now);
     past.setMonth(past.getMonth() - 12);
-    return { from: past.toISOString().split('T')[0], to: now.toISOString().split('T')[0] };
+    return { from: toLocalDateString(past), to: toLocalDateString(now) };
   }
   if (period === '30d') {
     const past = new Date(now);
     past.setDate(past.getDate() - 30);
-    return { from: past.toISOString().split('T')[0], to: now.toISOString().split('T')[0] };
+    return { from: toLocalDateString(past), to: toLocalDateString(now) };
   }
   return { from: null, to: null };
 }

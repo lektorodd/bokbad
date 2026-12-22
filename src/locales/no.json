@@ -258,6 +258,7 @@
         "notesSaved": "Notater lagret",
         "notesFailed": "Kunne ikke lagre notater",
         "statusFailed": "Kunne ikke oppdatere status",
+        "timerKept": "{{minutes}} min er tatt vare på til neste gang du logger boken",
         "sessionLogged": "Leseøkt logget!",
         "sessionFailed": "Kunne ikke logge leseøkt",
         "bookUpdated": "Bok oppdatert!",

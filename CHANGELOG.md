@@ -5,6 +5,27 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.19.1] - 2026-12-22
+
+### Fixed
+- **Audiobook position** — saving the prefilled position (or an earlier one) no longer adds it on top of the current position. The position is always absolute; moving back counts as a correction with 0 minutes listened.
+- **Finish date** — marking a book as read again no longer replaces a finish date that is already set.
+- **Reading timer** — time from a stopped timer is kept until the session is saved, also if the form is closed. Starting a timer for another book keeps the time of the first one, and the timer is restored after login, not just on reload.
+- **Finished books** — a book that reaches its last page leaves "Reading now" at once, without a reload.
+- **Buttons after logging in again** — the menu, "Log reading" and other toggles no longer stop working after logout and login. Listeners are attached once per page load.
+- **Clearing fields** — notes, ISBN, page count, audiobook length and series order can be emptied.
+- **Dates just after midnight** — session date, statistics periods and backup file names use the local date instead of UTC.
+- **Pages in statistics** — the calendar, daily activity and yearly total count pages read, not the sum of page numbers. Stored sessions are unchanged.
+- **Library view after login** — the saved list/grid choice is applied after login too, so covers are no longer oversized.
+- **Fresh install** — `schema.sql` now has everything login needs (`login_attempts`, the extra `users` columns, `platform_apps` and `user_app_access`).
+
+### Security
+- **Disabled users and revoked access** — login and every API call now check `users.is_active` and that the user has a `bokbad` row in `user_app_access`. Open sessions end at the next call. Users created in Bokbad's own admin panel get the row automatically.
+
+### Before deploying
+- Users without a `bokbad` row in `user_app_access` can no longer log in. List them with:
+  `SELECT id, username FROM users u WHERE NOT EXISTS (SELECT 1 FROM user_app_access a WHERE a.user_id = u.id AND a.app_id = 'bokbad');`
+
 ## [1.19.0] - 2026-03-18
 
 ### Added

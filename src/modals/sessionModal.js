@@ -3,7 +3,7 @@ import BookManager from '../bookManager.js';
 import { t } from '../i18n.js';
 import { showToast } from '../components/toast.js';
 import { sanitizeImageUrl } from '../utils/escapeHtml.js';
-import { formatDuration } from '../utils/format.js';
+import { formatDuration, toLocalDateString } from '../utils/format.js';
 
 // ============ Immersive Reading Timer State ============
 let timerInterval = null;
@@ -13,6 +13,30 @@ let timerPausedElapsed = 0;
 let wakeLockSentinel = null;
 
 const TIMER_RING_CIRCUMFERENCE = 2 * Math.PI * 90; // ~565.5
+
+// Time from a stopped timer that is not saved in a session yet: { [bookId]: minutes }
+const TIMER_DRAFTS_KEY = 'timerDrafts';
+
+function readTimerDrafts() {
+  try {
+    return JSON.parse(localStorage.getItem(TIMER_DRAFTS_KEY)) || {};
+  } catch {
+    return {};
+  }
+}
+
+/** @returns {number} unsaved minutes for the book, 0 if none */
+export function getTimerDraft(bookId) {
+  return readTimerDrafts()[bookId] || 0;
+}
+
+/** Keep unsaved minutes for a book. 0 removes them. */
+export function setTimerDraft(bookId, minutes) {
+  const drafts = readTimerDrafts();
+  if (minutes > 0) drafts[bookId] = minutes;
+  else delete drafts[bookId];
+  localStorage.setItem(TIMER_DRAFTS_KEY, JSON.stringify(drafts));
+}
 
 function formatTimerTime(ms) {
   const totalSec = Math.floor(ms / 1000);
@@ -84,13 +108,24 @@ function releaseWakeLock() {
 
 export function startReadingTimer() {
   const bookId = document.getElementById('session-book-id').value;
+
+  // A timer may already be running or paused for another book: keep its time
+  const previousBookId = localStorage.getItem('timerBookId');
+  if (previousBookId) {
+    const minutes = Math.round(getTimerElapsed() / 60000);
+    if (minutes > 0) setTimerDraft(previousBookId, getTimerDraft(previousBookId) + minutes);
+  }
+  if (timerInterval) clearInterval(timerInterval);
+
   if (bookId) localStorage.setItem('timerBookId', bookId);
 
   timerStartTime = Date.now();
   timerPaused = false;
-  timerPausedElapsed = 0;
+  // Continue from time that was stopped but never saved
+  timerPausedElapsed = getTimerDraft(bookId) * 60000;
+  setTimerDraft(bookId, 0);
   localStorage.setItem('timerStart', timerStartTime.toString());
-  localStorage.setItem('timerPausedElapsed', '0');
+  localStorage.setItem('timerPausedElapsed', timerPausedElapsed.toString());
 
   timerInterval = setInterval(updateTimerDisplay, 1000);
   updateTimerDisplay();
@@ -148,6 +183,11 @@ export function pauseReadingTimer() {
 export function stopReadingTimer() {
   const elapsed = getTimerElapsed();
   const minutes = Math.round(elapsed / 60000);
+  const bookId =
+    localStorage.getItem('timerBookId') || document.getElementById('session-book-id').value;
+
+  // Keep the time until the session is saved, so closing the form does not lose it
+  if (minutes > 0) setTimerDraft(bookId, minutes);
 
   if (timerInterval) clearInterval(timerInterval);
   timerInterval = null;
@@ -172,6 +212,9 @@ export function stopReadingTimer() {
 }
 
 export function restoreTimer() {
+  if (timerInterval) clearInterval(timerInterval);
+  timerInterval = null;
+
   const savedStart = localStorage.getItem('timerStart');
   const savedPaused = localStorage.getItem('timerPausedElapsed');
 
@@ -210,8 +253,12 @@ export function openSessionModal(bookId, callbacks) {
   form.reset();
 
   document.getElementById('session-book-id').value = bookId;
-  document.getElementById('session-date').value = new Date().toISOString().split('T')[0];
+  document.getElementById('session-date').value = toLocalDateString();
   document.getElementById('session-error').textContent = '';
+
+  // Fill in time from a stopped timer that was never saved
+  const draftMinutes = getTimerDraft(bookId);
+  if (draftMinutes) document.getElementById('session-duration').value = draftMinutes;
 
   // Populate cover art
   const coverUrl = sanitizeImageUrl(book.cover_image);
@@ -308,6 +355,20 @@ export function openSessionModal(bookId, callbacks) {
   modal.classList.remove('hidden');
 }
 
+/**
+ * Close the session form without saving. Time from a stopped timer is kept,
+ * unless the user emptied the duration field.
+ */
+export function dismissSessionModal() {
+  const bookId = document.getElementById('session-book-id').value;
+  if (getTimerDraft(bookId)) {
+    const minutes = parseInt(document.getElementById('session-duration').value) || 0;
+    setTimerDraft(bookId, minutes);
+    if (minutes) showToast(t('toast.timerKept', { minutes }), 'info');
+  }
+  closeSessionModal();
+}
+
 export function closeSessionModal() {
   const modal = document.getElementById('session-modal');
   modal.classList.add('modal-closing');
@@ -376,6 +437,8 @@ export async function handleSessionSubmit(e, callbacks) {
   try {
     const result = await API.createReadingSession(data);
     if (result.success) {
+      setTimerDraft(bookId, 0);
+
       // Update the book's progress locally
       if (book) {
         if (result.current_page !== undefined) book.current_page = result.current_page;
@@ -383,6 +446,11 @@ export async function handleSessionSubmit(e, callbacks) {
           book.current_duration_min = result.current_duration_min;
         if (result.current_percentage !== undefined)
           book.current_percentage = result.current_percentage;
+        // The server marks the book as read when it reaches the end
+        if (result.status_updated) {
+          book.status = result.status_updated;
+          book.finish_date = result.finish_date || book.finish_date;
+        }
       }
 
       // Append session notes to book's Notes & Highlights

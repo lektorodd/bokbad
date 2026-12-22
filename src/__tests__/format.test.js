@@ -1,5 +1,10 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { formatDate, formatDateRelative, formatDuration } from '../utils/format.js';
+import {
+  formatDate,
+  formatDateRelative,
+  formatDuration,
+  toLocalDateString
+} from '../utils/format.js';
 
 // Mock i18n — these functions are imported by format.js
 vi.mock('../i18n.js', () => ({
@@ -102,5 +107,16 @@ describe('formatDuration', () => {
 
   it('formats exact hours', () => {
     expect(formatDuration(120)).toBe('2t 0m');
+  });
+});
+
+describe('toLocalDateString', () => {
+  it('uses the local date on both sides of midnight', () => {
+    expect(toLocalDateString(new Date(2026, 11, 22, 0, 5))).toBe('2026-12-22');
+    expect(toLocalDateString(new Date(2026, 11, 22, 23, 55))).toBe('2026-12-22');
+  });
+
+  it('pads month and day', () => {
+    expect(toLocalDateString(new Date(2026, 0, 3))).toBe('2026-01-03');
   });
 });

@@ -35,7 +35,34 @@ function ensureSession() {
 // Check if user is authenticated
 function isAuthenticated() {
     ensureSession();
-    return isset($_SESSION['user_id']) && isset($_SESSION['username']);
+    return isset($_SESSION['user_id']) && isset($_SESSION['username'])
+        && getAccessError($_SESSION['user_id']) === null;
+}
+
+// Why this user may not use Bokbad, or null if they may.
+// Looked up on every request so that a change in the admin app also ends
+// sessions that are already open (they last 30 days).
+function getAccessError($userId) {
+    static $cache = [];
+    if (!array_key_exists($userId, $cache)) {
+        $db = Database::getInstance()->getConnection();
+        $stmt = $db->prepare("
+            SELECT u.is_active,
+                   EXISTS(SELECT 1 FROM user_app_access a
+                          WHERE a.user_id = u.id AND a.app_id = 'bokbad') AS has_access
+            FROM users u WHERE u.id = ?
+        ");
+        $stmt->execute([$userId]);
+        $user = $stmt->fetch();
+        if (!$user || !$user['is_active']) {
+            $cache[$userId] = 'Account is disabled';
+        } elseif (!$user['has_access']) {
+            $cache[$userId] = 'No access to Bokbad';
+        } else {
+            $cache[$userId] = null;
+        }
+    }
+    return $cache[$userId];
 }
 
 // Get current user ID

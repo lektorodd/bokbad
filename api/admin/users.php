@@ -53,10 +53,15 @@ switch ($method) {
             VALUES (?, ?, ?, ?)
         ");
         $stmt->execute([$username, $passwordHash, $displayName, $role]);
+        $newUserId = (int)$db->lastInsertId();
+
+        // Without this row the new user cannot log in
+        $db->prepare("INSERT IGNORE INTO user_app_access (user_id, app_id) VALUES (?, 'bokbad')")
+           ->execute([$newUserId]);
 
         sendSuccess([
             'user' => [
-                'id' => (int)$db->lastInsertId(),
+                'id' => $newUserId,
                 'username' => $username,
                 'display_name' => $displayName,
                 'role' => $role

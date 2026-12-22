@@ -65,6 +65,12 @@ if (!$user) {
     sendError($msg, 401);
 }
 
+// Correct password, but the account may be disabled or lack access to this app
+$accessError = getAccessError($user['id']);
+if ($accessError !== null) {
+    sendError($accessError, 403);
+}
+
 // Success — clear failed attempts for this IP+username
 $db->prepare("DELETE FROM login_attempts WHERE ip_address = ? AND username = ?")
    ->execute([$ip, $username]);
