@@ -1,0 +1,46 @@
+{
+  "expo": {
+    "name": "Bokbad",
+    "slug": "bokbad",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "scheme": "bokbad",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "bundleIdentifier": "no.lektorodd.bokbad",
+      "supportsTablet": false,
+      "infoPlist": {
+        "CFBundleDevelopmentRegion": "nn",
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "no.lektorodd.bokbad",
+      "adaptiveIcon": {
+        "backgroundColor": "#0B5D3B",
+        "foregroundImage": "./assets/android-icon.png"
+      }
+    },
+    "web": {
+      "output": "single"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-font",
+      "expo-image",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#0B5D3B",
+          "image": "./assets/splash.png",
+          "imageWidth": 120
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    }
+  }
+}

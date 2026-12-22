@@ -4,6 +4,8 @@ A self-hosted, mobile-first web app for tracking your reading life. Keep a perso
 
 Built as a lightweight PWA that works great from your phone's home screen — perfect for families or small groups who want a private, ad-free alternative to Goodreads.
 
+The iPhone app lives in [`mobile/`](mobile/README.md).
+
 ## Development Setup
 
 ### Prerequisites
