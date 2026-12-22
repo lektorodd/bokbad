@@ -1,4 +1,4 @@
-# Bokbad - Book Tracking App ![Version](https://img.shields.io/badge/version-1.18.0-blue.svg)
+# Bokbad - Book Tracking App ![Version](https://img.shields.io/badge/version-1.19.1-blue.svg)
 
 A self-hosted, mobile-first web app for tracking your reading life. Keep a personal library of books you've read, are reading, or want to read — log reading sessions, set yearly goals, track streaks, and visualize your progress with charts and statistics. Supports paper books, e-books, and audiobooks with format-specific progress tracking, ISBN barcode scanning, and multi-language support (English & Norwegian).
 
@@ -30,10 +30,13 @@ exit;
 
 # Import schema
 mysql -u root -p bokbad < database/schema.sql
+
+# Create the test user (development only)
+mysql -u root -p bokbad < database/seed.sql
 ```
 
 3. **Configure API:**
-Edit `api/config/config.php` and update:
+Copy `api/config/config.example.php` to `api/config/config.php` and update:
 - Database credentials (DB_USER, DB_PASS)
 - Upload directory paths if needed
 

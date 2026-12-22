@@ -27,8 +27,7 @@ try {
         SELECT 
             rs.session_date,
             SUM(CASE WHEN b.format = 'audiobook' THEN rs.duration_minutes ELSE 0 END) as listen_minutes,
-            SUM(CASE WHEN b.format != 'audiobook' OR b.format IS NULL THEN rs.duration_minutes ELSE 0 END) as read_minutes,
-            SUM(COALESCE(rs.pages_read, 0)) as pages
+            SUM(CASE WHEN b.format != 'audiobook' OR b.format IS NULL THEN rs.duration_minutes ELSE 0 END) as read_minutes
         FROM bokbad_reading_sessions rs
         LEFT JOIN bokbad_books b ON rs.book_id = b.id
         WHERE rs.user_id = ?
@@ -40,12 +39,13 @@ try {
     $results = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
     // Build lookup map
+    $pagesByDate = fetchPagesReadByDate($db, $userId);
     $dataByDate = [];
     foreach ($results as $row) {
         $dataByDate[$row['session_date']] = [
             'readMinutes' => (int)$row['read_minutes'],
             'listenMinutes' => (int)$row['listen_minutes'],
-            'pages' => (int)$row['pages']
+            'pages' => $pagesByDate[$row['session_date']] ?? 0
         ];
     }
 

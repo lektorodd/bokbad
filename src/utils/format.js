@@ -62,3 +62,15 @@ export function formatDuration(totalMinutes) {
   const m = totalMinutes % 60;
   return h > 0 ? `${h}${t('time.h')} ${m}${t('time.m')}` : `${m}${t('time.m')}`;
 }
+
+/**
+ * Format a date as YYYY-MM-DD in the user's own time zone.
+ * (`toISOString()` uses UTC and gives yesterday's date just after midnight.)
+ * @param {Date} [date]
+ * @returns {string}
+ */
+export function toLocalDateString(date = new Date()) {
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${date.getFullYear()}-${month}-${day}`;
+}

@@ -1,6 +1,9 @@
 -- Book Tracking App Database Schema
 -- MySQL Database Setup
--- This is the complete, current schema (includes all migrations through v6)
+-- This is the complete, current schema (includes all migrations through v8)
+-- It also includes the shared user tables from the admin app (is_active,
+-- last_login_at, must_change_password, platform_apps, user_app_access),
+-- because Bokbad needs them to log users in
 
 -- Create database (run this first)
 -- CREATE DATABASE bokbad CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
@@ -12,10 +15,43 @@ CREATE TABLE IF NOT EXISTS users (
     username VARCHAR(100) UNIQUE NOT NULL,
     password_hash VARCHAR(255) NOT NULL,
     role ENUM('admin','user') NOT NULL DEFAULT 'user',
+    is_active TINYINT(1) NOT NULL DEFAULT 1,
+    must_change_password TINYINT(1) NOT NULL DEFAULT 0,
+    last_login_at TIMESTAMP NULL DEFAULT NULL,
     display_name VARCHAR(200) DEFAULT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     INDEX idx_username (username)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Failed logins (brute-force protection)
+CREATE TABLE IF NOT EXISTS login_attempts (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    ip_address VARCHAR(45) NOT NULL COMMENT 'IPv4 or IPv6 address',
+    username VARCHAR(100) NOT NULL,
+    attempt_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_ip_username (ip_address, username),
+    INDEX idx_attempt_time (attempt_time)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Apps on the platform, and which users may open them
+CREATE TABLE IF NOT EXISTS platform_apps (
+    id VARCHAR(50) PRIMARY KEY,
+    display_name VARCHAR(200) NOT NULL,
+    url VARCHAR(500),
+    icon VARCHAR(10) DEFAULT '📱',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT IGNORE INTO platform_apps (id, display_name, icon) VALUES ('bokbad', 'Bokbad', '📚');
+
+CREATE TABLE IF NOT EXISTS user_app_access (
+    user_id INT NOT NULL,
+    app_id VARCHAR(50) NOT NULL,
+    granted_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (user_id, app_id),
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    FOREIGN KEY (app_id) REFERENCES platform_apps(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Books table

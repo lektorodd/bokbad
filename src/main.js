@@ -40,7 +40,7 @@ import {
 } from './modals/detailModal.js';
 import {
   openSessionModal,
-  closeSessionModal,
+  dismissSessionModal,
   handleSessionSubmit,
   startReadingTimer,
   pauseReadingTimer,
@@ -238,7 +238,16 @@ function showApp() {
   fetchAnnouncements();
 }
 
+// The login view and the app stay in the DOM between logins, so their
+// listeners must only be attached once. Attached twice, toggles cancel out.
+let loginListenersReady = false;
+let appListenersReady = false;
+let adminListenersReady = false;
+
 function setupLoginListeners() {
+  if (loginListenersReady) return;
+  loginListenersReady = true;
+
   const form = document.getElementById('login-form');
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -251,27 +260,40 @@ function setupLoginListeners() {
     const result = await Auth.login(username, password, rememberMe);
 
     if (result.success) {
-      showApp();
-      // Wire up event listeners FIRST so the UI is always interactive
-      setupEventListeners();
-      try {
-        await loadBooks();
-        await BookManager.loadTags();
-        await loadSeriesList();
-        populateFilterDropdowns();
-      } catch (err) {
-        console.error('Post-login data loading failed:', err);
-        showToast(t('toast.dataLoadFailed'), 'error');
-      }
-      // Force password change if flagged
-      if (Auth.currentUser?.must_change_password) {
-        openSettings();
-        showToast(t('toast.mustChangePassword'), 'warning');
-      }
+      errorEl.textContent = '';
+      document.getElementById('password').value = '';
+      await enterApp();
+      // Start on home, also when the last user logged out from another view
+      switchView('home');
     } else {
       errorEl.textContent = result.error;
     }
   });
+}
+
+// ============ Enter App ============
+// Shared by fresh logins and restored sessions
+async function enterApp() {
+  showApp();
+  loadViewPreference();
+  // Wire up event listeners FIRST so the UI is always interactive,
+  // even if data loading fails.
+  setupEventListeners();
+  try {
+    await loadBooks();
+    await BookManager.loadTags();
+    await loadSeriesList();
+    populateFilterDropdowns();
+    restoreTimer();
+  } catch (err) {
+    console.error('Data loading failed:', err);
+    showToast(t('toast.dataLoadFailed'), 'error');
+  }
+  // Force password change if flagged
+  if (Auth.currentUser?.must_change_password) {
+    openSettings();
+    showToast(t('toast.mustChangePassword'), 'warning');
+  }
 }
 
 // ============ Data Loading ============
@@ -283,6 +305,15 @@ async function loadBooks() {
 
 // ============ Event Listeners ============
 function setupEventListeners() {
+  // Admin status can differ between users who log in on the same page load
+  if (Auth.isAdmin() && !adminListenersReady) {
+    adminListenersReady = true;
+    setupAdminEventListeners();
+  }
+
+  if (appListenersReady) return;
+  appListenersReady = true;
+
   // Dark mode toggle
   document.getElementById('dark-mode-toggle')?.addEventListener('click', toggleDarkMode);
 
@@ -468,7 +499,7 @@ function setupEventListeners() {
   document.getElementById('timer-start-btn').addEventListener('click', startReadingTimer);
   document.getElementById('timer-pause-btn').addEventListener('click', pauseReadingTimer);
   document.getElementById('timer-stop-btn').addEventListener('click', stopReadingTimer);
-  document.getElementById('session-immersive-close').addEventListener('click', closeSessionModal);
+  document.getElementById('session-immersive-close').addEventListener('click', dismissSessionModal);
   document.getElementById('timer-chip').addEventListener('click', () => {
     const bookId = localStorage.getItem('timerBookId');
     if (bookId) {
@@ -555,24 +586,26 @@ function setupEventListeners() {
   document.getElementById('view-grid').addEventListener('click', () => setBookView('grid'));
 
   // Session modal
-  document.getElementById('session-close-btn').addEventListener('click', closeSessionModal);
-  document.getElementById('session-cancel-btn').addEventListener('click', closeSessionModal);
+  document.getElementById('session-close-btn').addEventListener('click', dismissSessionModal);
+  document.getElementById('session-cancel-btn').addEventListener('click', dismissSessionModal);
   document.getElementById('session-modal').addEventListener('click', (e) => {
-    if (e.target.id === 'session-modal') closeSessionModal();
+    if (e.target.id === 'session-modal') dismissSessionModal();
   });
   document.getElementById('session-form').addEventListener('submit', (e) => {
-    handleSessionSubmit(e, { renderHome: () => renderHome(homeCallbacks()) });
+    handleSessionSubmit(e, {
+      renderHome: () => {
+        renderHome(homeCallbacks());
+        // A saved session can also change status and progress in the library
+        renderBooks(libraryCallbacks());
+        updateFilterTabCounts();
+      },
+    });
   });
 
   // Change password
   document.getElementById('change-password-btn')?.addEventListener('click', () => {
     handleChangePassword({ Auth });
   });
-
-  // Admin panel event listeners
-  if (Auth.isAdmin()) {
-    setupAdminEventListeners();
-  }
 
   // Feedback modal (from header menu)
   document.getElementById('report-issue-menu-btn').addEventListener('click', () => {
@@ -702,39 +735,19 @@ async function init() {
   }
 
   // Listen for session expiration (401 from any API call)
-  window.addEventListener(
-    'session-expired',
-    () => {
-      showToast(t('toast.sessionExpired'), 'error');
-      showLogin();
-      setupLoginListeners();
-    },
-    { once: true }
-  );
+  window.addEventListener('session-expired', () => {
+    // Several calls can fail at once: only react to the first
+    if (!Auth.isAuthenticated()) return;
+    Auth.currentUser = null;
+    showToast(t('toast.sessionExpired'), 'error');
+    showLogin();
+    setupLoginListeners();
+  });
 
   const isAuthenticated = await Auth.checkAuthentication();
 
   if (isAuthenticated) {
-    showApp();
-    loadViewPreference();
-    // Wire up event listeners FIRST so the UI is always interactive,
-    // even if data loading fails.
-    setupEventListeners();
-    try {
-      await loadBooks();
-      await BookManager.loadTags();
-      await loadSeriesList();
-      populateFilterDropdowns();
-      restoreTimer();
-    } catch (err) {
-      console.error('Init data loading failed:', err);
-      showToast(t('toast.dataLoadFailed'), 'error');
-    }
-    // Force password change if flagged
-    if (Auth.currentUser?.must_change_password) {
-      openSettings();
-      showToast(t('toast.mustChangePassword'), 'warning');
-    }
+    await enterApp();
   } else {
     showLogin();
     setupLoginListeners();

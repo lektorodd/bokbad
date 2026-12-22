@@ -1,6 +1,7 @@
 import API from '../api.js';
 import BookManager from '../bookManager.js';
 import { t } from '../i18n.js';
+import { toLocalDateString } from '../utils/format.js';
 import { showToast } from '../components/toast.js';
 
 
@@ -67,7 +68,7 @@ export async function exportData() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `bokbad-backup-${new Date().toISOString().split('T')[0]}.json`;
+      a.download = `bokbad-backup-${toLocalDateString()}.json`;
       a.click();
       URL.revokeObjectURL(url);
       showToast(t('toast.dataExported'), 'success');

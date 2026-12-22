@@ -129,15 +129,9 @@ function handleCreateSession($db, $userId) {
                 $totalDuration = $book['total_duration_min'] ? (int)$book['total_duration_min'] : null;
 
                 if ($duration) {
-                    // Treat as absolute position if larger than current, else add as increment
-                    $newDuration = $duration > $currentDuration ? $duration : $currentDuration + $duration;
-                    if ($totalDuration && $newDuration > $totalDuration) {
-                        $newDuration = $totalDuration;
-                    }
-
-                    // Calculate the actual listening delta for this session
-                    $sessionDelta = $newDuration - $currentDuration;
-                    if ($sessionDelta < 0) $sessionDelta = 0;
+                    $resolved = resolveAudiobookPosition($currentDuration, $duration, $totalDuration);
+                    $newDuration = $resolved['position'];
+                    $sessionDelta = $resolved['listened'];
 
                     // Update the session record with the delta (not absolute position)
                     // so that stats correctly sum session increments
@@ -182,6 +176,7 @@ function handleCreateSession($db, $userId) {
                 $stmt = $db->prepare("UPDATE bokbad_books SET status = 'read', finish_date = ? WHERE id = ? AND user_id = ?");
                 $stmt->execute([$finishDate, $bookId, $userId]);
                 $response['status_updated'] = 'read';
+                $response['finish_date'] = $finishDate;
             }
         }
 

@@ -258,6 +258,7 @@
         "notesSaved": "Notes saved",
         "notesFailed": "Failed to save notes",
         "statusFailed": "Failed to update status",
+        "timerKept": "{{minutes}} min kept for the next time you log this book",
         "sessionLogged": "Reading session logged!",
         "sessionFailed": "Failed to log reading session",
         "bookUpdated": "Book updated!",

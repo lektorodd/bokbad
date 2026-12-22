@@ -162,29 +162,16 @@ try {
 }
 
 // Total pages from sessions (filtered year or custom)
-$sessionDateCondition = '';
-$sessionDateParams = [];
-if ($from && $to) {
-    $sessionDateCondition = ' AND session_date BETWEEN ? AND ?';
-    $sessionDateParams = [$from, $to];
-} elseif ($from) {
-    $sessionDateCondition = ' AND session_date >= ?';
-    $sessionDateParams = [$from];
-} else {
-    $currentYear = date('Y');
-    $sessionDateCondition = ' AND YEAR(session_date) = ?';
-    $sessionDateParams = [$currentYear];
-}
+$sessionsFrom = $from ?: date('Y') . '-01-01';
+$sessionsTo = $from ? ($to ?: '9999-12-31') : date('Y') . '-12-31';
 
 try {
-    $stmt = $db->prepare("
-        SELECT COALESCE(SUM(pages_read), 0) as total_pages
-        FROM bokbad_reading_sessions
-        WHERE user_id = ?" . $sessionDateCondition
-    );
-    $stmt->execute(array_merge([$userId], $sessionDateParams));
-    $row = $stmt->fetch();
-    $stats['totalPagesThisYear'] = (int)$row['total_pages'];
+    $stats['totalPagesThisYear'] = 0;
+    foreach (fetchPagesReadByDate($db, $userId) as $date => $pages) {
+        if ($date >= $sessionsFrom && $date <= $sessionsTo) {
+            $stats['totalPagesThisYear'] += $pages;
+        }
+    }
 } catch (PDOException $e) {
     $stats['totalPagesThisYear'] = 0;
 }

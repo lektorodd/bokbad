@@ -293,8 +293,8 @@ function handleUpdateBook($db, $userId) {
         $updates[] = "status = ?";
         $params[] = $data['status'];
         
-        // Auto-set finish date when marking as read
-        if ($data['status'] === 'read' && !isset($data['finishDate'])) {
+        // Auto-set finish date when marking as read, but never replace one that exists
+        if ($data['status'] === 'read' && !isset($data['finishDate']) && !$currentBook['finish_date']) {
             $updates[] = "finish_date = ?";
             $params[] = date('Y-m-d');
             $updates[] = "finish_date_precision = ?";
@@ -327,7 +327,7 @@ function handleUpdateBook($db, $userId) {
             }
         }
     }
-    if (isset($data['thoughts'])) {
+    if (array_key_exists('thoughts', $data)) {
         $updates[] = "thoughts = ?";
         $params[] = $data['thoughts'];
     }
@@ -356,7 +356,7 @@ function handleUpdateBook($db, $userId) {
             $params[] = $fdp;
         }
     }
-    if (isset($data['isbn'])) {
+    if (array_key_exists('isbn', $data)) {
         $updates[] = "isbn = ?";
         $params[] = $data['isbn'];
     }
@@ -371,7 +371,7 @@ function handleUpdateBook($db, $userId) {
         $updates[] = "is_audiobook = ?";
         $params[] = $data['format'] === 'audiobook' ? 1 : 0;
     }
-    if (isset($data['totalPages'])) {
+    if (array_key_exists('totalPages', $data)) {
         $updates[] = "total_pages = ?";
         $params[] = $data['totalPages'] ? (int)$data['totalPages'] : null;
     }
@@ -379,7 +379,7 @@ function handleUpdateBook($db, $userId) {
         $updates[] = "current_page = ?";
         $params[] = (int)$data['currentPage'];
     }
-    if (isset($data['totalDurationMin'])) {
+    if (array_key_exists('totalDurationMin', $data)) {
         $updates[] = "total_duration_min = ?";
         $params[] = $data['totalDurationMin'] ? (int)$data['totalDurationMin'] : null;
     }
@@ -395,9 +395,9 @@ function handleUpdateBook($db, $userId) {
         $updates[] = "series_id = ?";
         $params[] = $data['seriesId'] ? (int)$data['seriesId'] : null;
     }
-    if (isset($data['seriesOrder'])) {
+    if (array_key_exists('seriesOrder', $data)) {
         $updates[] = "series_order = ?";
-        $params[] = (int)$data['seriesOrder'];
+        $params[] = $data['seriesOrder'] !== null ? (int)$data['seriesOrder'] : null;
     }
     
     // Check if progress has reached 100% and auto-mark as read

@@ -22,7 +22,6 @@ try {
     // Get all session dates and page counts for the month
     $stmt = $db->prepare("
         SELECT session_date, 
-               SUM(pages_read) as total_pages,
                SUM(duration_minutes) as total_minutes,
                COUNT(*) as session_count
         FROM bokbad_reading_sessions 
@@ -35,11 +34,13 @@ try {
     $stmt->execute([$userId, $year, $month]);
     $sessions = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
+    $pagesByDate = fetchPagesReadByDate($db, $userId);
+
     // Build a map of date => data
     $sessionMap = [];
     foreach ($sessions as $s) {
         $sessionMap[$s['session_date']] = [
-            'pages' => (int)$s['total_pages'],
+            'pages' => $pagesByDate[$s['session_date']] ?? 0,
             'minutes' => (int)$s['total_minutes'],
             'sessions' => (int)$s['session_count']
         ];
