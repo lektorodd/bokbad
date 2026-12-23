@@ -7,8 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [1.21.2] - 2026-12-23
 
+### Added
+- **E-books** — the book details and the log form show the matching print page next to the percentage, when the page count is known.
+
 ### Fixed
 - **`npm run deploy -- --sjekk`** — no longer stops on local files in `api/`. A real deploy lists files that are not in git and are left out, and only stops when tracked files in `api/` have uncommitted changes.
+- **Older e-book sessions** — sessions without a known page no longer show "p. 0".
+- **Dates in the session list** — "today" and "yesterday" are right in the morning too. Before noon they were one day off.
 
 ## [1.21.1] - 2026-12-23
 

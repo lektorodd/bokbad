@@ -3,7 +3,7 @@ import BookManager from '../bookManager.js';
 import { t } from '../i18n.js';
 import { showToast } from '../components/toast.js';
 import { escapeHtml, escapeAttribute, sanitizeImageUrl } from '../utils/escapeHtml.js';
-import { formatDate, formatDateRelative, formatDuration } from '../utils/format.js';
+import { formatDate, formatDateRelative, formatDuration, formatEquivalentPage } from '../utils/format.js';
 import { getGenreLabel } from '../views/home.js';
 
 function renderMarkdown(text) {
@@ -99,7 +99,7 @@ export function openDetailModal(bookId, callbacks) {
     } else if (book.format === 'audiobook' && book.total_duration_min) {
       progressDetail = `${formatDuration(book.current_duration_min || 0)} / ${formatDuration(book.total_duration_min)} (${pct}%)`;
     } else if (book.format === 'ebook') {
-      progressDetail = `${pct}%`;
+      progressDetail = `${pct}%${formatEquivalentPage(pct, book.total_pages)}`;
     }
     progressHtml = `
       <div class="detail-progress-row">
@@ -273,7 +273,9 @@ async function loadDetailSessions(bookId) {
                   ? `<span class="session-pages">🎧 ${formatDuration(s.duration_minutes)}</span>`
                   : '';
               } else {
-                metricHtml = `<span class="session-pages">p. ${s.pages_read}</span>`;
+                // 0 means the page is unknown, as in older e-book sessions
+                metricHtml =
+                  s.pages_read > 0 ? `<span class="session-pages">p. ${s.pages_read}</span>` : '';
                 if (s.duration_minutes)
                   metricHtml += ` <span class="session-duration">${s.duration_minutes}min</span>`;
               }

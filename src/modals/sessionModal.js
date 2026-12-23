@@ -3,7 +3,7 @@ import BookManager from '../bookManager.js';
 import { t } from '../i18n.js';
 import { showToast } from '../components/toast.js';
 import { sanitizeImageUrl } from '../utils/escapeHtml.js';
-import { formatDuration, toLocalDateString } from '../utils/format.js';
+import { formatDuration, formatEquivalentPage, toLocalDateString } from '../utils/format.js';
 
 // ============ Immersive Reading Timer State ============
 let timerInterval = null;
@@ -286,7 +286,9 @@ export function openSessionModal(bookId, callbacks) {
   } else if (format === 'audiobook' && book.total_duration_min) {
     progressInfo = `${formatDuration(book.current_duration_min || 0)} / ${formatDuration(book.total_duration_min)}`;
   } else if (format === 'ebook') {
-    progressInfo = t('session.percentProgress', { percent: book.current_percentage || 0 });
+    const percent = book.current_percentage || 0;
+    progressInfo =
+      t('session.percentProgress', { percent }) + formatEquivalentPage(percent, book.total_pages);
   }
   document.getElementById('session-book-pages').textContent = progressInfo;
 

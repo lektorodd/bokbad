@@ -3,6 +3,7 @@ import {
   formatDate,
   formatDateRelative,
   formatDuration,
+  formatEquivalentPage,
   toLocalDateString
 } from '../utils/format.js';
 
@@ -63,6 +64,12 @@ describe('formatDateRelative', () => {
     expect(formatDateRelative('garbage')).toBe('garbage');
   });
 
+  it('counts whole days, also before noon', () => {
+    vi.setSystemTime(new Date(2026, 2, 7, 8, 0));
+    expect(formatDateRelative('2026-03-07')).toBe('I dag');
+    expect(formatDateRelative('2026-03-06')).toBe('I går');
+  });
+
   it('returns "I dag" for today', () => {
     vi.setSystemTime(new Date('2025-06-15T14:00:00'));
     expect(formatDateRelative('2025-06-15')).toBe('I dag');
@@ -118,5 +125,16 @@ describe('toLocalDateString', () => {
 
   it('pads month and day', () => {
     expect(toLocalDateString(new Date(2026, 0, 3))).toBe('2026-01-03');
+  });
+});
+
+describe('formatEquivalentPage', () => {
+  it('gives the page that matches the percentage', () => {
+    expect(formatEquivalentPage(25, 240)).toBe(' (p. 60/240)');
+    expect(formatEquivalentPage(0, 240)).toBe(' (p. 0/240)');
+  });
+
+  it('is empty when the page count is unknown', () => {
+    expect(formatEquivalentPage(25, null)).toBe('');
   });
 });

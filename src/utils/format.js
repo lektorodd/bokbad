@@ -39,9 +39,10 @@ export function formatDateRelative(dateStr) {
   try {
     const date = new Date(dateStr + 'T12:00:00');
     if (isNaN(date.getTime())) return dateStr;
-    const now = new Date();
-    const diffMs = now - date;
-    const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+    // Noon to noon, so the time of day doesn't matter
+    const today = new Date().setHours(12, 0, 0, 0);
+    const diffDays = Math.round((today - date.getTime()) / (1000 * 60 * 60 * 24));
+    if (diffDays < 0) return formatDate(dateStr);
     if (diffDays === 0) return t('time.today');
     if (diffDays === 1) return t('time.yesterday');
     if (diffDays <= 7) return t('time.daysAgo', { count: diffDays });
@@ -111,4 +112,14 @@ export function formatMonth(dateStr) {
 
 function capitalize(text) {
   return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/**
+ * The print page that matches how far an e-book is read, like " (p. 60/240)".
+ * Empty when the page count is unknown.
+ * @param {number} percent
+ * @param {number|null} [totalPages]
+ */
+export function formatEquivalentPage(percent, totalPages) {
+  return totalPages ? ` (p. ${Math.round((percent / 100) * totalPages)}/${totalPages})` : '';
 }
