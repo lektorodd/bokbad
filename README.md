@@ -1,4 +1,4 @@
-# Bokbad - Book Tracking App ![Version](https://img.shields.io/badge/version-1.21.0-blue.svg)
+# Bokbad - Book Tracking App ![Version](https://img.shields.io/badge/version-1.21.1-blue.svg)
 
 A self-hosted, mobile-first web app for tracking your reading life. Keep a personal library of books you've read, are reading, or want to read — log reading sessions, set yearly goals, track streaks, and visualize your progress with charts and statistics. Supports paper books, e-books, and audiobooks with format-specific progress tracking, ISBN barcode scanning, and multi-language support (English & Norwegian).
 
@@ -126,6 +126,10 @@ bokbad/
 - ✅ Pull-to-refresh & swipe gestures
 
 ## Deployment
+
+**Updating lektorodd.no** (on the Mac): `npm run deploy` tests, builds and uploads `dist/` and `api/` over SFTP. It never touches `config.php`, logs or uploads. `npm run deploy -- --sjekk` only tries the login and the folder. The SFTP password is in the Mac keychain, see `scripts/deploy.sh`. Run new `database/migration_*.sql` files first, see the changelog.
+
+**First install, or another host:**
 
 1. **Build frontend:**
 ```bash
