@@ -30,8 +30,6 @@ fi
 # Hos one.com høyrer brukaren <id>_ssh til tenaren ssh.<id>.service.one
 SFTP_HOST="${SFTP_HOST:-ssh.${SFTP_USER%_ssh}.service.one}"
 
-[ -z "$(git status --porcelain api)" ] || stopp "Du har endringar i api/ som ikkje er lagra i git. Commit dei først, elles kjem dei ikkje med."
-
 arbeid=$(mktemp -d)
 trap 'rm -rf "$arbeid"' EXIT
 
@@ -61,6 +59,13 @@ if ! printf '%s\n' "cd $MAPPE" "ls api/config/config.php" | koyr_sftp; then
 fi
 echo "✓ Innlogginga og mappa er i orden"
 [ $# = 0 ] || exit 0
+
+# api/ blir henta frå siste commit
+endra=$(git diff HEAD --name-only -- api)
+[ -z "$endra" ] || stopp "Desse filene er endra, men ikkje lagra i git, og kjem ikkje med:" "$endra" \
+  "Sjå på dei med «git diff api». Skal dei ut, må dei committast. Elles legg du dei til side med «git stash»."
+usporbare=$(git ls-files --others --exclude-standard -- api)
+[ -z "$usporbare" ] || printf '%s\n' "▸ Desse filene er ikkje i git og blir ikkje lasta opp:" "$usporbare"
 
 echo "▸ Testar og byggjer …"
 npm test --if-present
