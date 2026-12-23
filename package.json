@@ -1,12 +1,13 @@
 {
   "name": "bokbad",
   "private": true,
-  "version": "1.21.0",
+  "version": "1.21.1",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
+    "deploy": "bash scripts/deploy.sh",
     "test": "vitest run",
     "test:php": "php tests/php/progress_test.php",
     "test:watch": "vitest",
